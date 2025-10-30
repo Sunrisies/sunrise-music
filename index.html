@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #music-button {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #8b52ec, #a17eff);
+            padding: 20px;
+            border-radius: 100%;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            font-size: 24px;
+            user-select: none;
+            z-index: 1001;
+            transition: transform 0.3s ease;
+        }
+
+        #music-button:hover {
+            transform: scale(1.1);
+        }
+
+        .music-player-container {
+            width: 400px;
+            background: rgba(30, 30, 46, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: fixed;
+            z-index: 1000;
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .sunrise-insideSong {
+            display: flex;
+            padding: 20px;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(204, 204, 204, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sunrise-insideSong::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(139, 82, 236, 0.1), rgba(161, 126, 255, 0.05));
+            z-index: -1;
+        }
+
+        .album-art-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .sunrise-musicPicture {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            animation: musicPicture 15s infinite linear;
+            border: 2px solid rgba(179, 196, 236, 0.3);
+        }
+
+        .album-art-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+            border-radius: 50%;
+        }
+
+        .album-art-container:hover .album-art-overlay {
+            opacity: 1;
+        }
+
+        .album-art-overlay i {
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .song-info {
+            flex: 1;
+            padding-left: 20px;
+            min-width: 0;
+        }
+
+        .song-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .song-artist {
+            color: #b3c4ec;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sunrise-playerControl {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .control-btn {
+            background: rgba(179, 196, 236, 0.1);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #b3c4ec;
+        }
+
+        .control-btn:hover {
+            background: rgba(179, 196, 236, 0.2);
+            transform: scale(1.1);
+            color: #fff;
+        }
+
+        .play-pause-btn {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #8b52ec, #a17eff);
+            color: white;
+        }
+
+        .play-pause-btn:hover {
+            background: linear-gradient(135deg, #a17eff, #8b52ec);
+            box-shadow: 0 0 15px rgba(139, 82, 236, 0.5);
+        }
+
+        .player-controls {
+            padding: 20px;
+            /* background: rgba(0, 0, 0, 0.2); */
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .progress-container {
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+            color: #b0b0d0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(179, 196, 236, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #8b52ec, #a17eff);
+            border-radius: 3px;
+            width: 30%;
+            transition: width 0.1s linear;
+        }
+
+        .toggle-playlist-btn {
+            background: linear-gradient(135deg, #8b52ec, #a17eff);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .toggle-playlist-btn:hover {
+            background: linear-gradient(135deg, #a17eff, #8b52ec);
+            transform: scale(1.05);
+        }
+
+        .playlist-section {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .playlist-section.show {
+            display: block;
+        }
+
+        .playlist-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #b3c4ec;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .playlist-title i {
+            font-size: 1.2rem;
+        }
+
+        .playlist {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .playlist-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(179, 196, 236, 0.05);
+        }
+
+        .playlist-item:hover {
+            background: rgba(179, 196, 236, 0.1);
+        }
+
+        .playlist-item.active {
+            background: linear-gradient(90deg, rgba(139, 82, 236, 0.2), rgba(161, 126, 255, 0.1));
+            border-left: 3px solid #a17eff;
+        }
+
+        .playlist-item img {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            margin-right: 10px;
+            object-fit: cover;
+        }
+
+        .playlist-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .playlist-song-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-song-artist {
+            font-size: 0.8rem;
+            color: #b0b0d0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-duration {
+            font-size: 0.8rem;
+            color: #b0b0d0;
+            margin-left: 10px;
+        }
+
+        @keyframes musicPicture {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .paused {
+            animation-play-state: paused;
+        }
+
+        /* 滚动条样式 */
+        .playlist::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .playlist::-webkit-scrollbar-track {
+            background: rgba(179, 196, 236, 0.1);
+            border-radius: 3px;
+        }
+
+        .playlist::-webkit-scrollbar-thumb {
+            background: rgba(139, 82, 236, 0.5);
+            border-radius: 3px;
+        }
+
+        .playlist::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 82, 236, 0.7);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .sunrise-insideSong {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .song-info {
+                padding-left: 0;
+                margin-top: 15px;
+                width: 100%;
+            }
+
+            .album-art-container {
+                width: 120px;
+                height: 120px;
+            }
+
+            .music-player-container {
+                width: 90vw;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- 音乐按钮 -->
+    <div id="music-button">🎵</div>
+
+    <!-- 音乐播放器 -->
+    <div class="music-player-container" id="music-player">
+        <div class="sunrise-insideSong">
+            <div class="album-art-container">
+                <img src="https://p2.music.126.net/OvnvQlFc8QSD7UnqtM9YYw==/109951164512103081.jpg?param=200x200"
+                    alt="专辑封面" class="sunrise-musicPicture">
+                <div class="album-art-overlay">
+                    <i class="fas fa-music"></i>
+                </div>
+            </div>
+
+            <div class="song-info">
+                <div class="song-title">晨曦微光</div>
+                <div class="song-artist">星空乐队</div>
+
+                <div class="sunrise-playerControl">
+                    <button class="control-btn previous-btn">
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button class="control-btn play-pause-btn">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="control-btn next-btn">
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                </div>
+                <div class="player-controls  flex">
+                    <div class="progress-container">
+                        <div class="progress-info">
+                            <span class="current-time">0:00</span>
+                            <span class="total-time">0:00</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress"></div>
+                        </div>
+                    </div>
+
+                    <button class="toggle-playlist-btn">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+
+        <div class="playlist-section">
+            <h3 class="playlist-title">
+                <i class="fas fa-list"></i>
+                播放列表
+            </h3>
+
+            <div class="playlist" id="song-list">
+                <!-- 歌曲列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加音频元素 -->
+    <audio id="audio-player">
+        <source src="/shared-assets/audio/t-rex-roar.mp3" type="audio/mpeg">
+        您的浏览器不支持音频元素。
+    </audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const songs = [
+                {
+                    title: "玫瑰窃贼",
+                    artist: "柳爽",
+                    duration: "03:17",
+                    cover: "https://p2.music.126.net/OvnvQlFc8QSD7UnqtM9YYw==/109951164512103081.jpg?param=200x200"
+                },
+                {
+                    title: "左转灯 (1000 Times +1)",
+                    artist: "派伟俊",
+                    duration: "03:17",
+                    cover: "https://p1.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg?param=200x200"
+                },
+                {
+                    title: "于是",
+                    artist: "郑润泽",
+                    duration: "03:52",
+                    cover: "https://p2.music.126.net/6j5Qb3Vk6hOYRw4WZZVk3g==/109951166118847536.jpg?param=200x200"
+                },
+                {
+                    title: "如果呢",
+                    artist: "郑润泽",
+                    duration: "04:17",
+                    cover: "https://p1.music.126.net/i4SGbW0Q32Q6p4v7eJf_gg==/109951166118854556.jpg?param=200x200"
+                },
+                {
+                    title: "熄灭",
+                    artist: "TC",
+                    duration: "02:28",
+                    cover: "https://p2.music.126.net/3hqcQrXZ39kDCCzV7ZvO7A==/34084860473122.jpg?param=200x200"
+                }
+            ];
+
+            // 获取DOM元素
+            const musicButton = document.getElementById('music-button');
+            const musicPlayer = document.getElementById('music-player');
+            const audioPlayer = document.getElementById('audio-player');
+            const playPauseBtn = document.querySelector('.play-pause-btn');
+            const playPauseIcon = playPauseBtn.querySelector('i');
+            const previousBtn = document.querySelector('.previous-btn');
+            const nextBtn = document.querySelector('.next-btn');
+            const progressBar = document.querySelector('.progress');
+            const progressContainer = document.querySelector('.progress-bar');
+            const currentTimeEl = document.querySelector('.current-time');
+            const totalTimeEl = document.querySelector('.total-time');
+            const albumArt = document.querySelector('.sunrise-musicPicture');
+            const togglePlaylistBtn = document.querySelector('.toggle-playlist-btn');
+            const playlistSection = document.querySelector('.playlist-section');
+            const songList = document.getElementById('song-list');
+            const songTitle = document.querySelector('.song-title');
+            const songArtist = document.querySelector('.song-artist');
+
+            // 初始化播放列表
+            songs.forEach((song, index) => {
+                const playlistItem = document.createElement('div');
+                playlistItem.classList.add('playlist-item');
+                if (index === 0) playlistItem.classList.add('active');
+
+                playlistItem.innerHTML = `
+                    <img src="${song.cover}" alt="歌曲封面">
+                    <div class="playlist-info">
+                        <div class="playlist-song-title">${song.title}</div>
+                        <div class="playlist-song-artist">${song.artist}</div>
+                    </div>
+                    <div class="playlist-duration">${song.duration}</div>
+                `;
+
+                playlistItem.addEventListener('click', function () {
+                    // 移除所有active类
+                    document.querySelectorAll('.playlist-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    // 添加active类到当前项
+                    this.classList.add('active');
+
+                    // 更新歌曲信息
+                    songTitle.textContent = song.title;
+                    songArtist.textContent = song.artist;
+                    albumArt.src = song.cover;
+
+                    // 播放歌曲
+                    audioPlayer.play();
+                    playPauseIcon.classList.remove('fa-play');
+                    playPauseIcon.classList.add('fa-pause');
+                    albumArt.classList.remove('paused');
+                });
+
+                songList.appendChild(playlistItem);
+            });
+
+            // 拖拽功能
+            let isDragging = false;
+            let initialX;
+            let initialY;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            // 拖拽开始
+            musicButton.addEventListener('dragstart', function (e) {
+                isDragging = true;
+                const rect = musicButton.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                musicButton.style.opacity = '0.8';
+            });
+
+            // 拖拽结束
+            musicButton.addEventListener('dragend', function (e) {
+                isDragging = false;
+                musicButton.style.opacity = '1';
+            });
+
+            // 拖拽中
+            document.addEventListener('dragover', function (e) {
+                e.preventDefault();
+                if (isDragging) {
+                    const newX = e.clientX - offsetX;
+                    const newY = e.clientY - offsetY;
+                    musicButton.style.left = newX + 'px';
+                    musicButton.style.top = newY + 'px';
+                    musicButton.style.right = 'auto';
+                    musicButton.style.transform = 'none';
+                }
+            });
+
+            // 点击按钮显示播放器
+            musicButton.addEventListener('click', function () {
+                // 获取按钮位置和播放器尺寸
+                const buttonRect = musicButton.getBoundingClientRect();
+                const playerRect = musicPlayer.getBoundingClientRect();
+                console.log(buttonRect, playerRect);
+                // 计算播放器位置，使其中心与按钮中心对齐
+                const playerLeft = buttonRect.left - (playerRect.width / 2) + (buttonRect.width / 2);
+                const playerTop = buttonRect.top + buttonRect.height;
+
+                // 隐藏按钮
+                musicButton.style.display = 'none';
+
+                // 设置播放器位置
+                musicPlayer.style.top = playerTop + 'px';
+                musicPlayer.style.right = 10 + 'px';
+
+                // 显示播放器
+                musicPlayer.style.display = 'block';
+
+                // 3秒后隐藏播放器并显示按钮
+                setTimeout(function () {
+                    musicPlayer.style.display = 'none';
+                    musicButton.style.display = 'block';
+                }, 300000);
+            });
+
+            // 播放/暂停功能
+            playPauseBtn.addEventListener('click', function () {
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                    playPauseIcon.classList.remove('fa-play');
+                    playPauseIcon.classList.add('fa-pause');
+                    albumArt.classList.remove('paused');
+                } else {
+                    audioPlayer.pause();
+                    playPauseIcon.classList.remove('fa-pause');
+                    playPauseIcon.classList.add('fa-play');
+                    albumArt.classList.add('paused');
+                }
+            });
+
+            // 更新进度条
+            audioPlayer.addEventListener('timeupdate', function () {
+                const currentTime = audioPlayer.currentTime;
+                const duration = audioPlayer.duration;
+                const progressPercent = (currentTime / duration) * 100;
+
+                progressBar.style.width = `${progressPercent}%`;
+
+                // 更新时间显示
+                currentTimeEl.textContent = formatTime(currentTime);
+                totalTimeEl.textContent = formatTime(duration);
+            });
+
+            // 点击进度条跳转
+            progressContainer.addEventListener('click', function (e) {
+                const width = this.clientWidth;
+                const clickX = e.offsetX;
+                const duration = audioPlayer.duration;
+
+                audioPlayer.currentTime = (clickX / width) * duration;
+            });
+
+            // 上一首/下一首功能
+            previousBtn.addEventListener('click', function () {
+                const activeItem = document.querySelector('.playlist-item.active');
+                let prevItem = activeItem.previousElementSibling;
+
+                if (!prevItem) {
+                    prevItem = document.querySelector('.playlist-item:last-child');
+                }
+
+                prevItem.click();
+            });
+
+            nextBtn.addEventListener('click', function () {
+                const activeItem = document.querySelector('.playlist-item.active');
+                let nextItem = activeItem.nextElementSibling;
+
+                if (!nextItem) {
+                    nextItem = document.querySelector('.playlist-item:first-child');
+                }
+
+                nextItem.click();
+            });
+
+            // 切换播放列表显示/隐藏
+            togglePlaylistBtn.addEventListener('click', function () {
+                playlistSection.classList.toggle('show');
+
+                // 更新按钮文本
+                if (playlistSection.classList.contains('show')) {
+                    this.innerHTML = '<i class="fas fa-times"></i>';
+                } else {
+                    this.innerHTML = '<i class="fas fa-list"></i>';
+                }
+            });
+
+            // 格式化时间函数
+            function formatTime(seconds) {
+                if (isNaN(seconds)) return '0:00';
+
+                const minutes = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
+            // 初始化显示总时长
+            audioPlayer.addEventListener('loadedmetadata', function () {
+                totalTimeEl.textContent = formatTime(audioPlayer.duration);
+            });
+        });
+    </script>
+</body>
+
+</html>
