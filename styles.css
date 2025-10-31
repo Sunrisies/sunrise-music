@@ -6,13 +6,13 @@
  }
 
  body {
-     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+     /* background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
      color: #fff;
      min-height: 100vh;
      display: flex;
      justify-content: center;
      align-items: center;
-     padding: 20px;
+     padding: 20px; */
  }
 
  #music-button {
@@ -35,7 +35,7 @@
  }
 
  .music-player-container {
-     width: 400px;
+     width: 300px;
      background: rgba(30, 30, 46, 0.95);
      border-radius: 20px;
      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
@@ -50,7 +50,7 @@
 
  .sunrise-insideSong {
      display: flex;
-     padding: 20px;
+     padding: 10px 20px;
      justify-content: space-between;
      align-items: center;
      border-bottom: 1px solid rgba(204, 204, 204, 0.1);
@@ -71,8 +71,8 @@
 
  .album-art-container {
      position: relative;
-     width: 100px;
-     height: 100px;
+     width: 80px;
+     height: 80px;
      border-radius: 50%;
      overflow: hidden;
      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
@@ -177,8 +177,7 @@
  }
 
  .player-controls {
-     padding: 20px;
-     /* background: rgba(0, 0, 0, 0.2); */
+     /* padding: ; */
      display: flex;
      align-items: center;
      gap: 15px;
