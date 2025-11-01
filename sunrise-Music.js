@@ -1,7 +1,133 @@
 // 创建音乐播放器的JavaScript代码
 document.addEventListener('DOMContentLoaded', async function () {
+    // 在创建音频元素后添加歌词显示相关代码
+    const lyricsContainer = document.createElement('div');
+    lyricsContainer.className = 'lyrics-container';
+    lyricsContainer.style.display = 'none';
+    document.body.appendChild(lyricsContainer);
+
+    // 解析歌词的函数
+    function parseLyrics(lrc) {
+        const lines = lrc.split('\n');
+        const result = [];
+        const timeReg = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/;
+
+        lines.forEach(line => {
+            const match = timeReg.exec(line);
+            if (match) {
+                const minutes = parseInt(match[1]);
+                const seconds = parseInt(match[2]);
+                const milliseconds = parseInt(match[3]);
+                const time = minutes * 60 + seconds + milliseconds / 1000;
+                const text = line.replace(timeReg, '').trim();
+                if (text) {
+                    result.push({ time, text });
+                }
+            }
+        });
+
+        return result;
+    }
+
+    // 显示歌词的函数
+    function displayLyrics(lyrics) {
+        lyricsContainer.innerHTML = '';
+        lyrics.forEach((line, index) => {
+            const lyricLine = document.createElement('div');
+            lyricLine.className = 'lyric-line';
+            lyricLine.textContent = line.text;
+            lyricLine.dataset.time = line.time;
+            lyricsContainer.appendChild(lyricLine);
+        });
+    }
+
+    // 更新当前歌词高亮
+    function updateCurrentLyric(currentTime) {
+        const lines = lyricsContainer.querySelectorAll('.lyric-line');
+        let activeLine = null;
+
+        lines.forEach(line => {
+            const time = parseFloat(line.dataset.time);
+            if (time <= currentTime) {
+                activeLine = line;
+            }
+            line.classList.remove('active');
+        });
+
+        if (activeLine) {
+            activeLine.classList.add('active');
+            // 滚动到当前歌词
+            activeLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    // 添加歌词样式
+    const style = document.createElement('style');
+    style.textContent = `
+        .lyrics-container {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 600px;
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            z-index: 1000;
+        }
+        
+        .lyric-line {
+            margin: 10px 0;
+            font-size: 16px;
+            opacity: 0.7;
+            transition: all 0.3s;
+        }
+        
+        .lyric-line.active {
+            opacity: 1;
+            font-size: 18px;
+            color: #1db954;
+        }
+
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .volume-slider {
+            width: 100px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .volume-progress {
+            height: 100%;
+            background: #1db954;
+            border-radius: 2px;
+            width: 70%;
+        }
+
+        .volume-icon {
+            color: white;
+            cursor: pointer;
+        }
+    `;
+    document.head.appendChild(style);
+
     // 歌曲数据
     const songs = await (await fetch('./list.json')).json()
+    fetch('https://api.xfyun.club/musicAll/?lyric=2758218600').then(res => res.json()).then(data => {
+        console.log(data)
+    })
 
     // 创建音乐按钮
     const musicButton = document.createElement('div');
@@ -80,45 +206,31 @@ document.addEventListener('DOMContentLoaded', async function () {
     nextBtn.innerHTML = '<i class="fas fa-step-forward"></i>';
     playerControl.appendChild(nextBtn);
 
-    // 创建进度条容器
-    const progressContainer = document.createElement('div');
-    progressContainer.className = 'player-controls flex';
-    songInfo.appendChild(progressContainer);
+    // 创建音量控制容器
+    const volumeContainer = document.createElement('div');
+    volumeContainer.className = 'volume-container';
+    songInfo.appendChild(volumeContainer);
 
-    // 创建进度信息
-    const progressInfo = document.createElement('div');
-    progressInfo.className = 'progress-container';
-    progressContainer.appendChild(progressInfo);
+    // 创建音量图标
+    const volumeIcon = document.createElement('i');
+    volumeIcon.className = 'fas fa-volume-up volume-icon';
+    volumeContainer.appendChild(volumeIcon);
 
-    // 创建时间显示
-    const timeDisplay = document.createElement('div');
-    timeDisplay.className = 'progress-info';
-    progressInfo.appendChild(timeDisplay);
+    // 创建音量滑块
+    const volumeSlider = document.createElement('div');
+    volumeSlider.className = 'volume-slider';
+    volumeContainer.appendChild(volumeSlider);
 
-    const currentTimeEl = document.createElement('span');
-    currentTimeEl.className = 'current-time';
-    currentTimeEl.textContent = '0:00';
-    timeDisplay.appendChild(currentTimeEl);
-
-    const totalTimeEl = document.createElement('span');
-    totalTimeEl.className = 'total-time';
-    totalTimeEl.textContent = '0:00';
-    timeDisplay.appendChild(totalTimeEl);
-
-    // 创建进度条
-    const progressBar = document.createElement('div');
-    progressBar.className = 'progress-bar';
-    progressInfo.appendChild(progressBar);
-
-    const progress = document.createElement('div');
-    progress.className = 'progress';
-    progressBar.appendChild(progress);
+    // 创建音量进度条
+    const volumeProgress = document.createElement('div');
+    volumeProgress.className = 'volume-progress';
+    volumeSlider.appendChild(volumeProgress);
 
     // 创建播放列表按钮
     const togglePlaylistBtn = document.createElement('button');
     togglePlaylistBtn.className = 'toggle-playlist-btn';
     togglePlaylistBtn.innerHTML = '<i class="fas fa-list"></i>';
-    progressContainer.appendChild(togglePlaylistBtn);
+    songInfo.appendChild(togglePlaylistBtn);
 
     // 创建播放列表部分
     const playlistSection = document.createElement('div');
@@ -140,8 +252,42 @@ document.addEventListener('DOMContentLoaded', async function () {
     // 创建音频元素
     const audioPlayer = document.createElement('audio');
     audioPlayer.id = 'audio-player';
-    audioPlayer.innerHTML = '<source src="/shared-assets/audio/t-rex-roar.mp3" type="audio/mpeg"> 您的浏览器不支持音频元素。';
+    audioPlayer.innerHTML = '<source src="" type="audio/mpeg"> 您的浏览器不支持音频元素。';
     document.body.appendChild(audioPlayer);
+
+    // 设置初始音量
+    audioPlayer.volume = 0.7;
+
+    // 音量控制功能
+    volumeSlider.addEventListener('click', function (e) {
+        const rect = this.getBoundingClientRect();
+        const percent = (e.clientX - rect.left) / rect.width;
+        audioPlayer.volume = percent;
+        volumeProgress.style.width = `${percent * 100}%`;
+
+        // 更新音量图标
+        if (percent === 0) {
+            volumeIcon.className = 'fas fa-volume-mute volume-icon';
+        } else if (percent < 0.5) {
+            volumeIcon.className = 'fas fa-volume-down volume-icon';
+        } else {
+            volumeIcon.className = 'fas fa-volume-up volume-icon';
+        }
+    });
+
+    // 音量图标点击切换静音
+    volumeIcon.addEventListener('click', function () {
+        if (audioPlayer.volume > 0) {
+            audioPlayer.dataset.prevVolume = audioPlayer.volume;
+            audioPlayer.volume = 0;
+            volumeProgress.style.width = '0%';
+            this.className = 'fas fa-volume-mute volume-icon';
+        } else {
+            audioPlayer.volume = parseFloat(audioPlayer.dataset.prevVolume || 0.7);
+            volumeProgress.style.width = `${audioPlayer.volume * 100}%`;
+            this.className = 'fas fa-volume-up volume-icon';
+        }
+    });
 
     // 创建一个变量来存储计时器ID
     let hideTimer;
@@ -157,7 +303,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         hideTimer = setTimeout(function () {
             musicPlayer.style.display = 'none';
             musicButton.style.display = 'block';
-        }, 3000);
+            lyricsContainer.style.display = 'none';
+        }, 300000);
     }
 
     // 初始化播放列表
@@ -167,15 +314,26 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (index === 0) playlistItem.classList.add('active');
 
         playlistItem.innerHTML = `
-            <img src="${song.cover}" alt="歌曲封面">
+            <img src="${song.picurl}" alt="歌曲封面">
             <div class="playlist-info">
-                <div class="playlist-song-title">${song.title}</div>
-                <div class="playlist-song-artist">${song.artist}</div>
+                <div class="playlist-song-title">${song.name}</div>
+                <div class="playlist-song-artist">${song.artistsname}</div>
             </div>
-            <div class="playlist-duration">${song.duration}</div>
+            <div class="playlist-duration">${(song.duration / 60).toFixed(2)}</div>
         `;
 
         playlistItem.addEventListener('click', function () {
+            // 加载歌词
+            fetch(`https://api.xfyun.club/musicAll/?lyric=${song.id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 200 && data.lrc.lyric) {
+                        const lyrics = parseLyrics(data.lrc.lyric);
+                        displayLyrics(lyrics);
+                        lyricsContainer.style.display = 'block';
+                    }
+                });
+
             // 移除所有active类
             document.querySelectorAll('.playlist-item').forEach(item => {
                 item.classList.remove('active');
@@ -187,11 +345,6 @@ document.addEventListener('DOMContentLoaded', async function () {
             songTitle.textContent = song.title;
             songArtist.textContent = song.artist;
             albumArt.src = song.cover;
-
-            // 重置进度条和时间显示
-            progress.style.width = '0%';
-            currentTimeEl.textContent = '0:00';
-            totalTimeEl.textContent = song.duration;
 
             // 播放歌曲
             audioPlayer.play();
@@ -272,27 +425,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         scheduleHide();
     });
 
-    // 更新进度条
+    // 更新歌词
     audioPlayer.addEventListener('timeupdate', function () {
         if (!audioPlayer.paused) {
-            const currentTime = audioPlayer.currentTime;
-            const duration = audioPlayer.duration;
-            const progressPercent = (currentTime / duration) * 100;
-
-            progress.style.width = `${progressPercent}%`;
-            currentTimeEl.textContent = formatTime(currentTime);
+            updateCurrentLyric(audioPlayer.currentTime);
         }
-    });
-
-    // 点击进度条跳转
-    progressBar.addEventListener('click', function (e) {
-        const width = this.clientWidth;
-        const clickX = e.offsetX;
-        const duration = audioPlayer.duration;
-
-        audioPlayer.currentTime = (clickX / width) * duration;
-        // 重置计时器
-        scheduleHide();
     });
 
     // 上一首功能
@@ -303,10 +440,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!prevItem) {
             prevItem = document.querySelector('.playlist-item:last-child');
         }
-
-        // 重置进度条和时间显示
-        progress.style.width = '0%';
-        currentTimeEl.textContent = '0:00';
 
         prevItem.click();
         // 重置计时器
@@ -321,10 +454,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!nextItem) {
             nextItem = document.querySelector('.playlist-item:first-child');
         }
-
-        // 重置进度条和时间显示
-        progress.style.width = '0%';
-        currentTimeEl.textContent = '0:00';
 
         nextItem.click();
         // 重置计时器
@@ -348,6 +477,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     // 添加鼠标移动事件监听
     musicPlayer.addEventListener('mousemove', scheduleHide);
     musicPlayer.addEventListener('mouseleave', scheduleHide);
+    lyricsContainer.addEventListener('mousemove', scheduleHide);
+    lyricsContainer.addEventListener('mouseleave', scheduleHide);
 
     // 格式化时间函数
     function formatTime(seconds) {
@@ -357,9 +488,4 @@ document.addEventListener('DOMContentLoaded', async function () {
         const secs = Math.floor(seconds % 60);
         return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
     }
-
-    // 初始化显示总时长
-    audioPlayer.addEventListener('loadedmetadata', function () {
-        totalTimeEl.textContent = formatTime(audioPlayer.duration);
-    });
 });
